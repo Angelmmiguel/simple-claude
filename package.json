@@ -1,0 +1,15 @@
+{
+  "name": "simple-claude",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Claude Code plugins and mods: GPG Guard.",
+  "type": "module",
+  "license": "Apache-2.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "node --test \"plugins/gpg-guard/test/*.test.js\"",
+    "validate": "claude plugin validate . && claude plugin validate ./plugins/gpg-guard"
+  }
+}
