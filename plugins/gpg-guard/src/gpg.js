@@ -212,7 +212,7 @@ export function wouldSign (command, config) {
 export const DONE = 'gpg-guard-1\\d\\d'
 
 /**
- * The line typed into the herdr pane: one signature of nothing, with GPG_TTY on the pane's own
+ * The line the unlock pane runs: one signature of nothing, with GPG_TTY on the pane's own
  * terminal so pinentry draws there. The marker is computed by the shell so the echoed command
  * line itself never matches DONE. The leading space keeps it out of bash/zsh history.
  *

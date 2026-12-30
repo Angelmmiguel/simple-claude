@@ -5,14 +5,14 @@
     "url": "https://github.com/Angelmmiguel"
   },
   "metadata": {
-    "description": "Claude Code plugins and mods I use every day: GPG Guard, your GPG key's lock state and pinentry in a herdr or tmux pane instead of over the TUI"
+    "description": "Claude Code plugins and mods I use every day: GPG Guard, your GPG key's lock state and pinentry in a herdr, tmux or Rex pane instead of over the TUI"
   },
   "plugins": [
     {
       "name": "gpg-guard",
       "source": "./plugins/gpg-guard",
-      "description": "GPG lock state in the status line; when a commit needs the passphrase, pinentry opens in a herdr or tmux pane instead of breaking the TUI.",
-      "version": "0.1.0",
+      "description": "GPG lock state in the status line; when a commit needs the passphrase, pinentry opens in a herdr, tmux or Rex pane instead of breaking the TUI.",
+      "version": "0.2.0",
       "category": "productivity"
     }
   ]

@@ -1,7 +1,7 @@
 {
   "name": "gpg-guard",
-  "version": "0.1.0",
-  "description": "Your GPG key's lock state at the bottom right, and no more broken TUI: when a commit needs the passphrase, pinentry opens in a herdr or tmux pane instead of over Claude Code.",
+  "version": "0.2.0",
+  "description": "Your GPG key's lock state at the bottom right, and no more broken TUI: when a commit needs the passphrase, pinentry opens in a herdr, tmux or Rex pane instead of over Claude Code.",
   "author": {
     "name": "Angel M Miguel",
     "url": "https://github.com/Angelmmiguel"
@@ -15,6 +15,8 @@
     "signing",
     "pinentry",
     "herdr",
+    "tmux",
+    "rex",
     "mod"
   ],
   "types": "./types/index.d.ts"

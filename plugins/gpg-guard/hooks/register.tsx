@@ -3,8 +3,8 @@
 // - `GPG 🔓` / `GPG 🔒` at the bottom right of the prompt: whether gpg-agent has your signing
 //   key's passphrase cached.
 // - A Bash call that would sign (git commit with commit.gpgsign, git tag -s, …) while the key
-//   is locked never reaches pinentry on Claude's terminal: under herdr or tmux a pane opens
-//   below, pinentry asks there, and the command runs once the key is unlocked. Elsewhere, or
+//   is locked never reaches pinentry on Claude's terminal: under herdr, tmux or Rex a pane
+//   opens below, pinentry asks there, and the command runs once the key is unlocked. Elsewhere, or
 //   if you cancel, the call is refused with a message telling Claude why.
 // - /gpg-unlock unlocks ahead of time; /gpg-lock forgets the cached passphrases.
 import { atom, read, update } from 'claude-code'
@@ -95,7 +95,8 @@ type Host = {
   close: (pane: string) => Promise<void>
 }
 
-// herdr first, then tmux: the variables each sets in the panes it runs.
+// Found by the variables each sets in the panes it runs. Rex comes last: it is a terminal app, so
+// herdr or tmux running inside it is the one that owns Claude Code's pane.
 async function findHost ($: $): Promise<Host | undefined> {
   const herdrPane = await $.env.get('HERDR_PANE_ID')
   if (herdrPane) {
@@ -142,6 +143,35 @@ async function findHost ($: $): Promise<Host | undefined> {
       },
       async close (pane) {
         await run($, ['tmux', 'kill-pane', '-t', pane])
+      }
+    }
+  }
+
+  const rexBlock = await $.env.get('REX_BLOCK')
+  if (rexBlock) {
+    // The rex that matches the server, even when a shell startup file dropped it from PATH
+    const rexDir = await $.env.get('REX_BIN_DIR')
+    const rex = rexDir ? `${rexDir}/rex` : 'rex'
+    return {
+      name: 'Rex',
+      async open (line) {
+        // Rex runs an argv, not a shell line; the new block takes focus and closes when it exits
+        const split = await run($, [rex, 'split', '-b', rexBlock, '--split=below', '--json', '--', 'sh', '-c', line])
+        try {
+          return JSON.parse(split?.stdout ?? '').block_ids?.[0]
+        } catch {
+          return undefined
+        }
+      },
+      async wait (pane) {
+        // Exits with the line's own status, always 0; 1 when --for runs out, or when the block
+        // is closed meanwhile, which the next wait reports as 3 (not found)
+        const ended = await run($, [rex, 'wait', '--for', '1s', pane], 5_000)
+        if (ended?.exitCode === 0) return 'done'
+        return ended?.exitCode === 1 ? 'pending' : 'gone'
+      },
+      async close (pane) {
+        await run($, [rex, 'block', 'close', pane])
       }
     }
   }
@@ -195,7 +225,7 @@ async function unlockInPane ($: $, { config, grips }: Probe, why: string, signal
 
 function refusal (reason: Unlock['reason']) {
   const why = reason === 'no-multiplexer'
-    ? 'Unlocking it here would draw the pinentry prompt over Claude Code\'s terminal, and this session is not inside herdr or tmux, where it could open in a pane of its own.'
+    ? 'Unlocking it here would draw the pinentry prompt over Claude Code\'s terminal, and this session is not inside herdr, tmux or Rex, where it could open in a pane of its own.'
     : reason === 'unsafe-config'
       ? 'git\'s user.signingkey or gpg.program holds a backslash or a control character, so no unlock pane was opened.'
       : reason === 'timeout'
@@ -215,7 +245,7 @@ export const register: Register = on => {
     const started = await next(e)
     // 0.1.0 pinned its state as a status line; the footer shows it now
     $.ui.status(undefined)
-    await $.command.register({ name: 'gpg-unlock', description: 'Unlock your GPG signing key in a herdr or tmux pane, so commits can sign' })
+    await $.command.register({ name: 'gpg-unlock', description: 'Unlock your GPG signing key in a herdr, tmux or Rex pane, so commits can sign' })
     await $.command.register({ name: 'gpg-lock', description: 'Forget the GPG passphrases gpg-agent has cached' })
     ticker?.cancel()
     ticker = $.clock.every(REFRESH_MS, () => refreshLater($))
@@ -248,7 +278,7 @@ export const register: Register = on => {
     if (found.state === 'card') return { text: 'Your GPG key is on a smartcard; its PIN is asked when it signs.' }
     const { state, reason } = await unlock($, found, '/gpg-unlock')
     if (state === 'unlocked') return { text: '🔓 GPG key unlocked.' }
-    if (reason === 'no-multiplexer') return { text: 'Not inside herdr or tmux. Unlock from another terminal: echo | gpg --sign >/dev/null' }
+    if (reason === 'no-multiplexer') return { text: 'Not inside herdr, tmux or Rex. Unlock from another terminal: echo | gpg --sign >/dev/null' }
     if (reason === 'unsafe-config') return { text: 'user.signingkey or gpg.program holds a backslash or a control character; unlock from another terminal.' }
     return { text: `🔒 GPG key still locked (${reason ?? 'unknown'}).` }
   })
